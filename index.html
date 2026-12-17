@@ -372,7 +372,7 @@ function exPublishPreview(){
 // P4 persistent parent voting
 async function ppVoting(root,t,coach=false){
  const uid=user?.id; const valid=()=>root.isConnected&&user?.id===uid&&(!coach||team===t);
- root.replaceChildren();root.className='pp-voting';parentText(root,'h3','Parents’ Player');
+ root.replaceChildren();root.className='pp-voting';const heading=parentText(root,'h3','');heading.className='pp-heading';heading.append(shield562(),document.createTextNode('Parents’ Player'));
  const msg=parentText(root,'small','Loading voting…');
  const body=parentText(root,'div','');
  let busy=false;
@@ -380,7 +380,7 @@ async function ppVoting(root,t,coach=false){
  const act=(host,label,fn)=>action(host,label,async()=>{if(busy||!valid())return;busy=true;const buttons=[...root.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);try{await fn();if(valid())await ppVoting(root,t,coach);}catch(e){if(valid())msg.textContent=e.message||String(e);}finally{busy=false;buttons.forEach(b=>b.disabled=false);}});
  try{
  const polls=await rpc('pp_vote_list',{p_team:t});if(!valid())return;
- msg.textContent=coach?'Open voting for a completed fixture or match day.':'Choose your player of the match.';
+ msg.textContent=coach?'Voting control':'Choose your player';
  if(coach){
  const select=document.createElement('select');select.setAttribute('aria-label','Voting fixture');body.append(select);
  const date=$('exDate').value;
@@ -398,10 +398,10 @@ async function ppVoting(root,t,coach=false){
  const candidates=p.candidates||[];
  if(p.status==='published'){parentText(card,'strong','🏆 '+(candidates.find(c=>c.id===p.winner)?.name||'Winner'));continue;}
  if(coach){
- for(const c of candidates)parentText(card,'p',c.name+' · '+c.votes+' votes');
+ const total=candidates.reduce((n,c)=>n+Number(c.votes||0),0);parentText(card,'strong',total+' votes cast').className='pp-total';for(const c of candidates){const line=parentText(card,'div','');line.className='pp-result';const av=parentText(line,'span',c.name.split(/\s+/).map(x=>x[0]).slice(0,2).join(''));av.className='pp-avatar';const info=parentText(line,'div','');info.className='pp-result-info';parentText(info,'strong',c.name);const track=parentText(info,'div','');track.className='pp-track';const fill=parentText(track,'span','');fill.style.width=(total?100*c.votes/total:0)+'%';parentText(line,'b',String(c.votes));}
  if(p.status==='open')act(card,'Close voting',()=>rpc('pp_vote_manage',{p_poll:p.id,p_action:'close'}));
  if(p.status==='closed'){const max=Math.max(0,...candidates.map(c=>c.votes));for(const c of candidates.filter(c=>max>0&&c.votes===max))act(card,'Announce '+c.name,()=>rpc('pp_vote_manage',{p_poll:p.id,p_action:'publish',p_player:c.id})).className='pp-gold';if(!max)parentText(card,'small','No votes received.');}
- act(card,'Cancel poll',async()=>{if(!confirm('Cancel this voting poll?'))return;await rpc('pp_vote_manage',{p_poll:p.id,p_action:'cancel'});});
+ act(card,'Cancel poll',async()=>{if(!confirm('Cancel this voting poll?'))return;await rpc('pp_vote_manage',{p_poll:p.id,p_action:'cancel'});}).className='pp-secondary';
  }else if(p.my_vote){parentText(card,'strong','✓ Vote recorded · '+(candidates.find(c=>c.id===p.my_vote)?.name||''));}
  else if(p.status==='open'){
  parentText(card,'small','Closes '+new Date(p.closes_at).toLocaleString('en-GB'));
